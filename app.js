@@ -1125,11 +1125,8 @@ function validateSegment( rawSegment, index, trails, posts, errors) {
   }
 
   if (startPostValid && endPostValid && lengthValid) {
-    if (startPost === endPost && length !== 0) {
-      errors.push(`${path}: a self-loop must have zero length`);
-      valid = false;
-    } else if (startPost !== endPost && length === 0) {
-      errors.push(`${path}: a zero-length segment must be a self-loop`);
+    if (length === 0) {
+      errors.push(`${path}: zero-length segment`);
       valid = false;
     }
   }
