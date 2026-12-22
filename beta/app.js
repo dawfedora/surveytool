@@ -1246,22 +1246,16 @@ function validateTrailTopology(trails, directedSegments, errors) {
     if (segments.length === 0)
       continue;
 
-// These next two have to do with an old rule
-//    // A single zero-length self-loop is a valid area-style trail.
-//    if (
-//      segments.length === 1 &&
-//      segments[0].fromPost === segments[0].toPost &&
-//      segments[0].length === 0
-//    ) {
-//      continue;
-//    }
-//
-//    if (segments.some(segment => segment.fromPost === segment.toPost)) {
-//      errors.push(
-//        `segments: trail "${trailId}" contains a self-loop and other segments`
-//      );
-//      continue;
-//    }
+    // A trail which only consists of a self-loop is a valid area-style trail.
+    if ( segments.length === 1 && segments[0].fromPost === segments[0].toPost)
+      continue;
+
+    if (segments.some(segment => segment.fromPost === segment.toPost)) {
+      errors.push(
+        `segments: trail "${trailId}" contains a self-loop and other segments`
+      );
+      continue;
+    }
 
     const neighborsByPost = new Map();
 
