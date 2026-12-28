@@ -39,6 +39,7 @@ let version = null;
 let species = [];
 let trailNetwork = {};
 let participants = [];
+let alsoSeen = [];
 let survey = null;
 let messageTimeoutId = null;
 let pendingStores = [];
@@ -558,6 +559,10 @@ function initNotesView() {
   n.endWeather.addEventListener("input", updateNoteReadiness);
 
   n.notes.addEventListener("input", makeInputHdlr(() => survey?.notes, "notes", storeNotesLater));
+  n.notes.addEventListener("input", makeInputHdlr(
+    () => survey?.notes, "participants", storeNotesLater));
+  n.notes.addEventListener("beforeinput", validateParticipantInput);
+  n.notes.addEventListener("input", debounce(handleParticipantInput, 50));
 
   document.addEventListener("click", hideParticipantResults);
 }
@@ -632,9 +637,10 @@ async function loadVersion(useFresh = false, signal = undefined) {
 async function loadLocalData() {
   try {
     const dataFiles = [
-      ['plants', './data/plants.json'],
+      ['species', './data/plants.json'],
       ['trails', './data/trails.json'],
-      ['participants', './data/participants.json']
+      ['participants', './data/participants.json'],
+      ['alsoSeen', './data/also.json']
     ];
 
     const loaded = Object.fromEntries(
@@ -644,21 +650,24 @@ async function loadLocalData() {
     );
 
     species = processSpecies(
-      requireArray(loaded.plants, 'species', 'data/plants.json')
+      requireArray(loaded.species, 'species', 'data/plants.json')
     );
 
     trailNetwork = processTrailNetwork(loaded.trails);
 
-    participants = processParticipants(
-      requireArray(loaded.participants, 'participants', 'data/participants.json')
-    );
+    participants = processParticipants(requireArray(loaded.participants,
+     'participants', 'data/participants.json'));
+
+    alsoSeen = processAlso(requireArray(loaded.alsoSeen, 'alsoSeen',
+      'data/also.json'));
 
     console.log(
       `Loaded ${Object.keys(trailNetwork.trails).length} trails, ` +
       `${Object.keys(trailNetwork.posts).length} posts, ` +
       `${trailNetwork.directedSegments.length} directed segments, ` +
       `${species.length} species, ` +
-      `${participants.length} participants`
+      `${participants.length} participants` +
+      `${alsoSeen.length} also observed keys`
     );
 
     return true;
@@ -792,6 +801,31 @@ function processSpecies(species) {
   return species;
 }
 
+function processAlso(alsoIn) {
+  let alsoOut = [];
+
+  for (let a of alsoIn) {
+
+    a = cleanData(a, "name");
+    if (a === null)
+      continue;
+    if (!/^[A-Za-z .,'-]+$/.test(a)) {
+      console.warn(`processAlso: Unexpected character`, a);
+      // "continue;" here?
+    }
+
+    let also = {};
+
+    also.name = a;
+    also.norm = normalizeCommon(a);
+    const words = also.norm.split(" ");
+    also.joined = words.join("");
+
+    alsoOut.push(also);
+  }
+  return alsoOut;
+}
+
 function processParticipants(pIn) {
 
   let pOut = [];
@@ -800,7 +834,7 @@ function processParticipants(pIn) {
     person = cleanData(person, "name");
     if (person === null)
       continue;
-    if (!/^[A-Za-z .,'-]+$/.test(person))
+    if (!/^[A-Za-z .,'&-]+$/.test(person))
       console.warn(`processParticipants: Unexpected character`, person);
 
     pOut.push(person);
@@ -1387,7 +1421,7 @@ function validateStartingPoints(rawStartingPoints, trails, posts,
 }
 
 function validateParticipantInput(event) {
-  validateTextInput(event, /^[a-zA-Z\s,.\-/'’]+$/);
+  validateTextInput(event, /^[A-Za-z\s,.&\-/'’]+$/);
 }
 
 function validateTextInput(event, allowed) {
@@ -3031,6 +3065,48 @@ function positionResults() {
 
   // make it cover everything below search
   ui.log.results.style.height = `${panelRect.bottom - searchRect.bottom}px`;
+}
+
+function alsoSearch(q) {
+  q = normalizeQuery(q);
+
+  if (q.length < 2)
+    return [];
+
+  const qWord = " " + q;
+  const qJoined = q.replace(/\s+/g, "");
+
+  const starts = [];
+  const wordStarts = [];
+  const joined = [];
+  const contains = [];
+
+  for (const item of alsoSeen) {
+    const name = item.norm;
+    const joined = item.joined;
+
+    if (name.startsWith(q)) {
+      starts.push(item);
+    } else if (name.includes(qWord)) {
+      wordStarts.push(item);
+    } else if (joined.includes(qJoined)) {
+      joined.push(item);
+    } else if (name.includes(q)) {
+      contains.push(item);
+    }
+  }
+
+  return [
+    ...starts,
+    ...wordStarts,
+    ...joined,
+    ...contains
+  ].slice(0, 30);
+}
+
+function clearAlsoResults(container) {
+  container.replaceChildren();
+  container.hidden = true;
 }
 
 function handleParticipantInput(e) {

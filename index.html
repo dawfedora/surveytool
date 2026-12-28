@@ -476,6 +476,25 @@
       margin-bottom: 0;
     }
 
+    .alsoWrapper {
+      position: relative;
+    }
+
+    .alsoResults {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 2000;
+
+      max-height: 200px;
+      overflow-y: auto;
+
+      background: #eef5ff;
+      border: 1px solid #ccc;
+    }
+
 /* Choice dialog */
     #refreshBlock {
       position: fixed;
@@ -682,8 +701,12 @@
         placeholder="88 F, sunny" title="Ending weather">
     </div>
 
-    <textarea id="notes" class="longNote" autocapitalize="none"
-      placeholder="Notes" title="Survey notes"></textarea>
+    <div class="alsoWrapper">
+      <textarea id="notes" class="longNote" autocapitalize="none"
+        placeholder="Notes" title="Survey notes"></textarea>
+
+      <div id="alsoResults" class="alsoResults></div>
+    </div>
 
   </div> <!-- #notesView -->
 
