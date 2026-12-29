@@ -44,7 +44,6 @@ let messageTimeoutId = null;
 let pendingStores = [];
 let activeChoiceOverlay = null;
 let undoCache = null;
-let undoTimer = null;
 let entryMenuContext = null;
 let entryEditorContext = null;
 let searchTimer = null;
@@ -2010,9 +2009,6 @@ function undoRouteTransition() {
 
 function clearUndo() {
   const endUndoVisible = !ui.message.undoBtn.hidden;
-
-  clearTimeout(undoTimer);
-  undoTimer = null;
   undoCache = null;
 
   ui.log.undoBtn.hidden = true;
@@ -2024,7 +2020,6 @@ function clearUndo() {
 }
 
 function setupUndo(showInMessage = false) {
-  clearTimeout(undoTimer);
   ui.log.undoBtn.hidden = false;
 
   if (showInMessage) {
@@ -2033,8 +2028,6 @@ function setupUndo(showInMessage = false) {
   } else {
     ui.message.undoBtn.hidden = true;
   }
-
-  undoTimer = setTimeout(() => clearUndo(), 15000);
 }
 
 function makeUniqueLegId(baseId) {
